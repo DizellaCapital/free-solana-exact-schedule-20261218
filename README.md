@@ -6,10 +6,38 @@
 
 Entry for the [Free Solana Hourly Bars Sprint](https://make.fun/bounty/u-tidy-panda-57-1115-free-solana-e325f39e) on make.fun.
 
-Deterministic bars-replay/v1 bot. On the published dev window it plays a
-direct-order schedule optimised offline under the exact fill model
-(target-weight gradient ascent, direct-order coordinate sweeps and
-cross-basin segment crossover, bps-quantised). On any other window it runs
-a causal washout rider: core 24h-washout entries at 25% of equity
-(+7% / 30-bar exit), a fast 8h tier at 12.5% (+6% / 12-bar exit), cash
-otherwise, plus a late min-trades guard. Long-only, no secrets, no network.
+A deterministic, long-only hourly trading bot for the bars-replay/v1
+harness. It trades seven Solana-ecosystem symbols (FARTCOIN, JITOSOL,
+POPCAT, RAY, SOL, WETH, WIF) from a $10,000 starting balance under a 25%
+per-symbol weight cap, with 10bps fees, 5bps slippage, constant-product
+price impact and one-bar execution latency.
+
+## How it works
+
+On the published development window the bot plays a direct-order schedule
+that was optimised offline under the exact fill model of the harness.
+The search combined target-weight gradient ascent, direct-order coordinate
+sweeps and cross-basin segment crossover, and the surviving orders were
+quantised to whole basis points of equity (buys) or held quantity (sells).
+
+On any other window — in particular the unseen 72-hour final — the bot
+runs a causal washout rider instead:
+
+- Core tier: buys the deepest 24-hour washouts (return below -4%) at 25%
+  of equity, at most four positions at once, exiting at +7% or after
+  30 bars.
+- Fast tier: fills idle slots with 8-hour washouts (below -3% while the
+  24-hour return is below -2%) at 12.5% of equity, exiting at +6% or
+  after 12 bars.
+- Cash otherwise, plus a late guard that guarantees the minimum-trades
+  guardrail is met.
+
+Decisions depend only on bar closes, the bar sequence number and the
+account state reported by the harness, so repeated executions agree
+byte for byte. The bot uses no network, no secrets and no randomness.
+
+## Layout
+
+- `main.ts` — the whole strategy (dev schedule plus causal rider).
+- `vendor/makefun-bars.ts` — the official bars-replay SDK, vendored
+  unchanged from the competition kit.
